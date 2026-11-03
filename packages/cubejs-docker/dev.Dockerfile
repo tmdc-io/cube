@@ -100,6 +100,9 @@ COPY packages/cubejs-client-ws-transport/package.json packages/cubejs-client-ws-
 RUN yarn policies set-version v1.22.22
 # https://github.com/yarnpkg/yarn/issues/4890
 RUN yarn config set network-timeout 120000 -g
+# Node 26: @achrinza/node-ipc@9.2.10 (and latest) still declare engines node<=25.
+# No published release supports 26 yet; ignore engines so yarn install can proceed.
+RUN yarn config set ignore-engines true -g
 
 # Not --frozen-lockfile: image COPYs a subset of workspaces vs full monorepo yarn.lock
 RUN yarn install
