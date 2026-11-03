@@ -1,4 +1,4 @@
-FROM tmdcio/node:26.12.1-noble-fips-rfcurated AS builder
+FROM tmdcio/node:24.22.1-noble-fips-rfcurated AS builder
 
 ARG IMAGE_VERSION=dev
 
@@ -17,11 +17,6 @@ RUN DEBIAN_FRONTEND=noninteractive \
     && apt-get install -y --no-install-recommends libssl3 curl \
        cmake python3 python3.12 libpython3.12-dev gcc g++ make openjdk-17-jdk-headless \
     && rm -rf /var/lib/apt/lists/*
-
-# Node 24 rfcurated images shipped yarn 1.22.22 + corepack; Node 26 does not.
-# Install classic yarn before `yarn policies set-version` / `yarn install`.
-RUN npm install -g yarn@1.22.22 \
-    && yarn --version
 
 ENV RUSTUP_HOME=/usr/local/rustup \
     CARGO_HOME=/usr/local/cargo \
@@ -100,9 +95,6 @@ COPY packages/cubejs-client-ws-transport/package.json packages/cubejs-client-ws-
 RUN yarn policies set-version v1.22.22
 # https://github.com/yarnpkg/yarn/issues/4890
 RUN yarn config set network-timeout 120000 -g
-# Node 26: @achrinza/node-ipc@9.2.10 (and latest) still declare engines node<=25.
-# No published release supports 26 yet; ignore engines so yarn install can proceed.
-RUN yarn config set ignore-engines true -g
 
 # Not --frozen-lockfile: image COPYs a subset of workspaces vs full monorepo yarn.lock
 RUN yarn install
@@ -227,7 +219,7 @@ RUN rm -rf packages/cubejs-server/examples && \
       fi; \
     done
 
-FROM tmdcio/node:26.12.1-noble-fips-rfcurated AS final
+FROM tmdcio/node:24.22.1-noble-fips-rfcurated AS final
 
 ARG IMAGE_VERSION=dev
 
