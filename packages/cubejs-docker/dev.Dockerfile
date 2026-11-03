@@ -18,6 +18,11 @@ RUN DEBIAN_FRONTEND=noninteractive \
        cmake python3 python3.12 libpython3.12-dev gcc g++ make openjdk-17-jdk-headless \
     && rm -rf /var/lib/apt/lists/*
 
+# Node 24 rfcurated images shipped yarn 1.22.22 + corepack; Node 26 does not.
+# Install classic yarn before `yarn policies set-version` / `yarn install`.
+RUN npm install -g yarn@1.22.22 \
+    && yarn --version
+
 ENV RUSTUP_HOME=/usr/local/rustup \
     CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:$PATH
