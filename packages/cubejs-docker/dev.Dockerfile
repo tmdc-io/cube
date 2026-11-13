@@ -12,10 +12,13 @@ RUN mkdir -p /var/lib/apt/lists/partial && \
     chmod -R 755 /var/lib/apt
 
 # JDK here for node-java compile (Databricks JDBC); final stage uses JRE only
+# CVE-2026-109518: apt / libapt-pkg6.0t64 fixed in 2.8.4ubuntu0.1 (noble)
 RUN DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade apt libapt-pkg6.0t64 \
     && apt-get install -y --no-install-recommends libssl3 curl \
        cmake python3 python3.12 libpython3.12-dev gcc g++ make openjdk-17-jdk-headless \
+    && apt-get upgrade -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
     && rm -rf /var/lib/apt/lists/*
 
 ENV RUSTUP_HOME=/usr/local/rustup \
@@ -233,10 +236,14 @@ RUN mkdir -p /var/lib/apt/lists/partial && \
     chmod -R 755 /var/lib/apt
 
 # JRE for Databricks JDBC at runtime
+# CVE-2026-109518: apt / libapt-pkg6.0t64 fixed in 2.8.4ubuntu0.1 (noble)
 RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade apt libapt-pkg6.0t64 \
     && apt-get install -y --no-install-recommends ca-certificates python3.12 libpython3.12 openjdk-17-jre-headless \
+    && apt-get upgrade -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && dpkg-query -W -f='${Package} ${Version}\n' apt libapt-pkg6.0t64
 
 WORKDIR /cubejs
 
@@ -254,13 +261,13 @@ ENV NODE_PATH=/cube/conf/node_modules:/cubejs/node_modules \
 RUN ln -s /cubejs/packages/cubejs-docker /cube && \
     ln -s /cubejs/rust/cubestore/bin/cubestore-dev /usr/local/bin/cubestore-dev
 
-# CVE-2026-69192 (ip-address) + CVE-2026-69152 (brace-expansion) in npm's bundled tree
 RUN NPM_NM=/usr/local/lib/node_modules/npm/node_modules && \
     if [ -d "$NPM_NM" ]; then \
       npm install --prefix /tmp/cve-npm-patch --no-save --no-package-lock \
-        ip-address@10.3.1 brace-expansion@5.0.9 && \
+        ip-address@10.3.1 brace-expansion@5.0.11 undici@6.29.1 && \
       cp -a /tmp/cve-npm-patch/node_modules/ip-address "$NPM_NM/" && \
       cp -a /tmp/cve-npm-patch/node_modules/brace-expansion "$NPM_NM/" && \
+      cp -a /tmp/cve-npm-patch/node_modules/undici "$NPM_NM/" && \
       rm -rf /tmp/cve-npm-patch; \
     fi
 
