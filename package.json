@@ -101,6 +101,8 @@
     "ip-address": "10.3.1",
     "ws": "7.5.11",
     "undici": "6.29.1",
+    "decompress": "npm:@xhmikosr/decompress@11.1.4",
+    "decompress-targz": "npm:@xhmikosr/decompress-targz@9.0.1",
     "uuid": "11.1.1",
     "yaml": "2.8.3",
     "joi": "17.13.9",
