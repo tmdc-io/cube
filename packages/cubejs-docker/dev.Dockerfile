@@ -1,4 +1,4 @@
-FROM tmdcio/node:24.22.1-noble-fips-rfcurated AS builder
+FROM tmdcio/node:24.22.3-noble-fips-rfcurated AS builder
 
 ARG IMAGE_VERSION=dev
 
@@ -222,7 +222,7 @@ RUN rm -rf packages/cubejs-server/examples && \
       fi; \
     done
 
-FROM tmdcio/node:24.22.1-noble-fips-rfcurated AS final
+FROM tmdcio/node:24.22.3-noble-fips-rfcurated AS final
 
 ARG IMAGE_VERSION=dev
 
