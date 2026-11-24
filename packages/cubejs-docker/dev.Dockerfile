@@ -11,14 +11,27 @@ USER root
 RUN mkdir -p /var/lib/apt/lists/partial && \
     chmod -R 755 /var/lib/apt
 
-# JDK here for node-java compile (Databricks JDBC); final stage uses JRE only
-# CVE-2026-109518: apt / libapt-pkg6.0t64 fixed in 2.8.4ubuntu0.1 (noble)
+# JDK here for node-java compile (Databricks JDBC); final stage uses JRE only.
+# CVE-2026-114938: Ubuntu noble lacks 17.0.21.1 — Temurin tarball until apt catches up.
+# TODO(ajinkya): When noble-security ships openjdk-17 >= 17.0.21.1, undo Temurin:
+#   remove this tarball install + JAVA_HOME, restore `apt install openjdk-17-jdk-headless`
+#   (and matching --only-upgrade), delete /usr/lib/jvm/temurin-17.
+ENV JAVA_HOME=/usr/lib/jvm/temurin-17
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
 RUN DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade apt libapt-pkg6.0t64 \
-    && apt-get install -y --no-install-recommends libssl3 curl \
-       cmake python3 python3.12 libpython3.12-dev gcc g++ make openjdk-17-jdk-headless \
+    && apt-get install -y --no-install-recommends libssl3 curl ca-certificates \
+       cmake python3 python3.12 libpython3.12-dev gcc g++ make \
     && apt-get upgrade -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+    && apt-get remove -y --purge 'openjdk-17-*' 2>/dev/null || true \
+    && curl -fsSL \
+         "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz" \
+         -o /tmp/temurin17.tar.gz \
+    && mkdir -p "${JAVA_HOME}" \
+    && tar -xzf /tmp/temurin17.tar.gz -C "${JAVA_HOME}" --strip-components=1 \
+    && rm -f /tmp/temurin17.tar.gz \
+    && java -version 2>&1 | grep -F '17.0.21.1' \
     && rm -rf /var/lib/apt/lists/*
 
 ENV RUSTUP_HOME=/usr/local/rustup \
@@ -235,17 +248,28 @@ USER root
 RUN mkdir -p /var/lib/apt/lists/partial && \
     chmod -R 755 /var/lib/apt
 
-# JRE for Databricks JDBC at runtime
-# CVE-2026-109518: apt / libapt-pkg6.0t64 fixed in 2.8.4ubuntu0.1 (noble)
+# JRE for Databricks JDBC at runtime.
+# CVE-2026-114938: Temurin 17.0.21.1 (Ubuntu noble apt still lacks the .1 fix).
+# TODO(ajinkya): When noble-security ships openjdk-17-jre-headless >= 17.0.21.1, undo Temurin:
+#   remove tarball install + JAVA_HOME, restore apt openjdk-17-jre-headless, delete temurin-17 tree,
+#   and drop the curl install if it is only needed for this download.
+ENV JAVA_HOME=/usr/lib/jvm/temurin-17
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade apt libapt-pkg6.0t64 \
-    && apt-get install -y --no-install-recommends ca-certificates python3.12 libpython3.12 openjdk-17-jre-headless \
+    && apt-get install -y --no-install-recommends ca-certificates curl python3.12 libpython3.12 \
     && apt-get upgrade -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+    && apt-get remove -y --purge 'openjdk-17-*' 2>/dev/null || true \
+    && curl -fsSL \
+         "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_x64_linux_hotspot_17.0.21.1_2.tar.gz" \
+         -o /tmp/temurin17.tar.gz \
+    && mkdir -p "${JAVA_HOME}" \
+    && tar -xzf /tmp/temurin17.tar.gz -C "${JAVA_HOME}" --strip-components=1 \
+    && rm -f /tmp/temurin17.tar.gz \
+    && java -version 2>&1 | grep -F '17.0.21.1' \
+    && apt-get purge -y --auto-remove curl \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/* \
-    && dpkg-query -W -f='${Package} ${Version}\n' apt libapt-pkg6.0t64
-
-WORKDIR /cubejs
+    && rm -rf /var/lib/apt/lists/*WORKDIR /cubejs
 
 COPY --from=scrub /cubejs .
 COPY --from=prod_dependencies /cubejs .
