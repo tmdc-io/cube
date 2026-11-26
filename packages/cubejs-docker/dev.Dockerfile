@@ -269,7 +269,9 @@ RUN apt-get update \
     && java -version 2>&1 | grep -F '17.0.21.1' \
     && apt-get purge -y --auto-remove curl \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*WORKDIR /cubejs
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /cubejs
 
 COPY --from=scrub /cubejs .
 COPY --from=prod_dependencies /cubejs .
