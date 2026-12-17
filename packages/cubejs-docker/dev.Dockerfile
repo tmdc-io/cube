@@ -1,4 +1,4 @@
-FROM tmdcio/node:24.22.3-noble-fips-rfcurated AS builder
+FROM tmdcio/node:24.24.0-noble-fips-rfcurated AS builder
 
 ARG IMAGE_VERSION=dev
 
@@ -209,7 +209,8 @@ RUN cd /cubejs/rust/cube/cubeshared && cargo update flatbuffers && \
     cd /cubejs/rust/cube/cubestore-ws-transport && cargo update flatbuffers && \
     cd /cubejs/rust/cubesql && cargo update flatbuffers@2.1.2 && \
     cd /cubejs/packages/cubejs-backend-native && cargo update flatbuffers@2.1.2 && \
-    cd /cubejs/rust/cube && cargo update -p quinn-proto
+    cd /cubejs/rust/cube && cargo update -p quinn-proto && \
+    cargo update -p self_cell --precise 1.2.0
 
 RUN yarn build
 
@@ -235,7 +236,7 @@ RUN rm -rf packages/cubejs-server/examples && \
       fi; \
     done
 
-FROM tmdcio/node:24.22.3-noble-fips-rfcurated AS final
+FROM tmdcio/node:24.24.0-noble-fips-rfcurated AS final
 
 ARG IMAGE_VERSION=dev
 
@@ -290,10 +291,11 @@ RUN ln -s /cubejs/packages/cubejs-docker /cube && \
 RUN NPM_NM=/usr/local/lib/node_modules/npm/node_modules && \
     if [ -d "$NPM_NM" ]; then \
       npm install --prefix /tmp/cve-npm-patch --no-save --no-package-lock \
-        ip-address@10.3.1 brace-expansion@5.0.11 undici@6.29.1 && \
+        ip-address@10.3.1 brace-expansion@5.0.11 undici@6.29.2 minimatch@11.0.7 && \
       cp -a /tmp/cve-npm-patch/node_modules/ip-address "$NPM_NM/" && \
       cp -a /tmp/cve-npm-patch/node_modules/brace-expansion "$NPM_NM/" && \
       cp -a /tmp/cve-npm-patch/node_modules/undici "$NPM_NM/" && \
+      cp -a /tmp/cve-npm-patch/node_modules/minimatch "$NPM_NM/" && \
       rm -rf /tmp/cve-npm-patch; \
     fi
 

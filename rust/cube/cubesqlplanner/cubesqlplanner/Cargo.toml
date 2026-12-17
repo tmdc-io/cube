@@ -15,6 +15,9 @@ serde = "1.0.115"
 serde_json = "1.0.56"
 cubenativeutils = { path = "../../cubenativeutils/" }
 minijinja = { version = "1", features = ["json", "loader"] }
+# minijinja pulls self_cell. 1.2.0 is Apache-2.0 only. 1.2.1+ is
+# Apache-2.0 OR GPL-2.0-only, which license scanners report as GPL.
+self_cell = "=1.2.0"
 convert_case = "0.7.1"
 chrono = "0.4.15"
 chrono-tz = "0.8.2"
