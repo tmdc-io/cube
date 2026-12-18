@@ -1,6 +1,6 @@
 {
   "name": "@cubejs-backend/templates",
-  "version": "1.6.70",
+  "version": "1.6.73",
   "description": "Cube.js Templates helpers",
   "author": "Cube Dev, Inc.",
   "repository": {
@@ -31,7 +31,7 @@
     "extends": "../cubejs-linter"
   },
   "dependencies": {
-    "@cubejs-backend/shared": "1.6.70",
+    "@cubejs-backend/shared": "1.6.73",
     "cross-spawn": "^7.0.3",
     "decompress": "npm:@xhmikosr/decompress@11.1.4",
     "decompress-targz": "npm:@xhmikosr/decompress-targz@9.0.1",
@@ -41,7 +41,7 @@
     "source-map-support": "^0.5.19"
   },
   "devDependencies": {
-    "@cubejs-backend/linter": "1.6.70",
+    "@cubejs-backend/linter": "1.6.73",
     "typescript": "~5.2.2"
   }
 }
