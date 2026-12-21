@@ -277,6 +277,13 @@ WORKDIR /cubejs
 COPY --from=scrub /cubejs .
 COPY --from=prod_dependencies /cubejs .
 
+# GHSA-cfx6-94gc-h774: @cubejs-infra/post-installer@0.0.7 vendors
+# @cubejs-backend/shared 0.33.20. Native is compiled from source in the
+# builder, so the runtime image does not need the downloader.
+RUN test -f /cubejs/packages/cubejs-backend-native/index.node && \
+    rm -rf /cubejs/node_modules/@cubejs-infra/post-installer \
+           /cubejs/packages/cubejs-backend-native/node_modules/@cubejs-infra/post-installer
+
 COPY packages/cubejs-docker/bin/cubejs-dev /usr/local/bin/cubejs
 
 # Required so require() resolves from /cube/conf
@@ -288,16 +295,14 @@ ENV NODE_PATH=/cube/conf/node_modules:/cubejs/node_modules \
 RUN ln -s /cubejs/packages/cubejs-docker /cube && \
     ln -s /cubejs/rust/cubestore/bin/cubestore-dev /usr/local/bin/cubestore-dev
 
-RUN NPM_NM=/usr/local/lib/node_modules/npm/node_modules && \
-    if [ -d "$NPM_NM" ]; then \
-      npm install --prefix /tmp/cve-npm-patch --no-save --no-package-lock \
-        ip-address@10.3.1 brace-expansion@5.0.11 undici@6.29.2 minimatch@11.0.7 && \
-      cp -a /tmp/cve-npm-patch/node_modules/ip-address "$NPM_NM/" && \
-      cp -a /tmp/cve-npm-patch/node_modules/brace-expansion "$NPM_NM/" && \
-      cp -a /tmp/cve-npm-patch/node_modules/undici "$NPM_NM/" && \
-      cp -a /tmp/cve-npm-patch/node_modules/minimatch "$NPM_NM/" && \
-      rm -rf /tmp/cve-npm-patch; \
-    fi
+# tar CVEs: npm (with its bundled tar, ip-address, undici, minimatch) and the tar
+# used only by node-gyp / node-pre-gyp / sqlite3 install scripts are build-time
+# tools. `cubejs server` with CUBEJS_DEV_MODE=false never calls them. The require
+# check fails the build if a runtime module starts needing what was removed.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && \
+    find /cubejs -type d -path '*/node_modules/tar' -prune -exec rm -rf {} + && \
+    cd /cubejs && \
+    node -e "for (const m of ['sqlite3', 'duckdb', '@cubejs-backend/native', '@cubejs-backend/server', '@cubejs-backend/mssql-driver', '@cubejs-backend/postgres-driver', '@cubejs-backend/snowflake-driver']) require(m)"
 
 WORKDIR /cube/conf
 
