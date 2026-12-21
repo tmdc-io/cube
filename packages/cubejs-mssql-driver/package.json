@@ -27,7 +27,7 @@
   "dependencies": {
     "@cubejs-backend/base-driver": "1.6.73",
     "@cubejs-backend/shared": "1.6.73",
-    "mssql": "11.0.3"
+    "mssql": "12.8.9"
   },
   "devDependencies": {
     "@types/mssql": "^9.1.7",

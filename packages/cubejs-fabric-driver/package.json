@@ -30,7 +30,7 @@
     "@cubejs-backend/mssql-driver": "1.6.73",
     "@cubejs-backend/schema-compiler": "1.6.73",
     "@cubejs-backend/shared": "1.6.73",
-    "mssql": "11.0.3"
+    "mssql": "12.8.9"
   },
   "devDependencies": {
     "@cubejs-backend/linter": "1.6.73",
